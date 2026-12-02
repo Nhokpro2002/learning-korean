@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#FBF7F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Korean Flashcards · Sơ cấp 1</title>
+<style>
+:root{color-scheme:light;
+  --bg:#FBF7F0; --card:#FFFFFF; --ink:#1E2230; --muted:#6B7080; --line:#E9E3D8;
+  --red:#CD2E3A; --blue:#0047A0; --ok:#1E9E5A; --okbg:#E6F6EC; --bad:#D23B3B; --badbg:#FCE9E9;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+body{min-height:100vh;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 8px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.3px}
+.brand span{color:var(--red)} .brand b{color:var(--blue)}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.pill strong{color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.view{display:none}.view.on{display:block}
+
+/* card */
+.card{background:var(--card);border-radius:24px;box-shadow:0 1px 0 var(--line),0 10px 30px rgba(30,34,48,.06);padding:18px;margin-top:8px}
+.prompt{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;text-align:center}
+.hero{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:150px;margin:4px 0 12px}
+.hero .emo{font-size:100px;line-height:1.1}
+.hero img{width:170px;height:170px;object-fit:cover;border-radius:20px}
+.hero .ko{font-size:52px;font-weight:800;letter-spacing:-1px;text-align:center;word-break:keep-all}
+.hero .rom{color:var(--muted);font-size:16px;margin-top:4px}
+.spk{margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{position:relative;border:2px solid var(--line);background:#fff;border-radius:var(--r);cursor:pointer;color:var(--ink);font:inherit;
+  transition:transform .08s,border-color .15s,background .15s}
+.opt:active{transform:scale(.97)}
+.opts.txt .opt{padding:18px 8px;font-size:26px;font-weight:700;min-height:84px;word-break:keep-all}
+.opts.pic .opt{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;padding:6px;overflow:hidden}
+.opts.pic .opt .emo{font-size:64px}
+.opts.pic .opt img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.opt .sub{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
+.opts.pic .opt .sub{position:absolute;left:0;right:0;bottom:6px;background:rgba(255,255,255,.9)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg);animation:shake .35s}
+.opt.dim{opacity:.55}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.reveal{min-height:54px;margin-top:14px;text-align:center;font-size:15px}
+.reveal .big{font-weight:800;font-size:19px}
+.reveal .en{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:13px 18px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.btn.pri{background:var(--ink);color:#fff}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.full{width:100%}
+.nextbtn{margin-top:10px}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+
+/* words list */
+.search{width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;font:inherit;font-size:15px;margin:10px 0}
+.grp{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:16px 4px 6px}
+.row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:6px}
+.row .th{width:46px;height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:center;font-size:32px}
+.row .th img{width:46px;height:46px;object-fit:cover;border-radius:10px}
+.row .tx{flex:1;min-width:0}
+.row .k{font-weight:800;font-size:18px}
+.row .e{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .ed{border:0;background:none;font-size:18px;padding:8px;cursor:pointer;color:var(--muted)}
+.fab{position:fixed;right:max(16px,calc(50% - 244px));bottom:calc(92px + env(safe-area-inset-bottom));z-index:6;border-radius:999px;box-shadow:0 8px 20px rgba(205,46,58,.35)}
+
+/* reminders */
+.sec{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}
+.sec h3{margin:0 0 6px;font-size:16px}
+.sec p{margin:6px 0;color:var(--muted);font-size:14px;line-height:1.45}
+.times{display:flex;gap:8px;margin:10px 0}
+.time{flex:1;text-align:center;border-radius:14px;background:var(--bg);padding:12px 0;font-weight:800;font-size:18px}
+.time.nx{background:var(--ink);color:#fff}
+.stack{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:15px}
+.switch input{width:22px;height:22px}
+
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{display:flex;max-width:520px;width:100%}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 0 12px;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
+nav.tabs button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}
+nav.tabs button.on{color:var(--red)}
+
+/* sheet */
+.mask{position:fixed;inset:0;background:rgba(20,22,30,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.mask.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:19px}
+label.f{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 5px}
+.in-t{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;background:#fff}
+.picrow{display:flex;gap:12px;align-items:center}
+.prev{width:96px;height:96px;flex:0 0 96px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:60px;overflow:hidden}
+.prev img{width:100%;height:100%;object-fit:cover}
+.picbtns{display:flex;flex-direction:column;gap:8px;flex:1}
+.sheet .acts{display:flex;gap:8px;margin-top:18px}
+.sheet .acts .btn{flex:1}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+
+/* banner + toast */
+.banner{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:30;max-width:496px;margin:0 auto;background:var(--red);color:#fff;border-radius:18px;padding:14px 16px;
+  box-shadow:0 12px 30px rgba(205,46,58,.35);display:none;align-items:center;gap:12px}
+.banner.on{display:flex;animation:drop .35s ease-out}
+.banner .t{flex:1;font-weight:700}
+.banner .t small{display:block;font-weight:500;opacity:.9}
+.banner button{background:#fff;color:var(--red);border:0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="top">
+    <div class="brand"><span>한국어</span> <b>Flashcards</b></div>
+    <div class="pill" id="score">✓ <strong>0</strong>/0 · 🔥0</div>
+  </div>
+  <div class="chips" id="chips"></div>
+</div></header>
+
+<main class="wrap">
+  <section class="view on" id="v-study"><div class="card" id="card"></div></section>
+
+  <section class="view" id="v-words">
+    <input class="search" id="q" placeholder="Search Korean or English…" autocomplete="off">
+    <div id="list"></div>
+  </section>
+
+  <section class="view" id="v-remind">
+    <div class="sec">
+      <h3>⏰ Daily study reminders</h3>
+      <p>The app plays a chime and shows a banner at these times every day.</p>
+      <div class="times" id="times"></div>
+      <p id="nextTxt"></p>
+      <div class="stack">
+        <button class="btn ghost full" id="testSnd">🔔 Test reminder sound</button>
+        <button class="btn ghost full" id="notifBtn">Allow notifications</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>📅 Ring even when the app is closed</h3>
+      <p>A web page can't ring while it's closed. To get a phone alert with sound at 6:30, 10:00 and 15:00 every day, add these 3 repeating events to your phone's calendar.</p>
+      <div class="stack"><a class="btn red full" href="korean-study-reminders.ics" download style="text-decoration:none">📅 Download calendar reminders (.ics)</a></div>
+      <p>Samsung: open the file with Samsung Calendar → Save. Google Calendar: import it at calendar.google.com, then set each event's notification to <b>“At time of event”</b>.</p>
+      <p>Or simply set 3 daily phone alarms named “Korean vocab”: 06:30 · 10:00 · 15:00.</p>
+    </div>
+    <div class="sec">
+      <h3>⚙️ Settings</h3>
+      <label class="switch">Speak Korean word after answering <input type="checkbox" id="ttsSw"></label>
+      <label class="switch">Show romanization on cards <input type="checkbox" id="romSw"></label>
+      <label class="switch">Sound effects <input type="checkbox" id="sfxSw"></label>
+      <div class="stack">
+        <button class="btn ghost full" id="expBtn">📋 Copy backup of my words</button>
+        <textarea class="in-t" id="impTxt" rows="3" placeholder="Paste a backup here to restore it" style="font-size:14px"></textarea>
+        <button class="btn ghost full" id="impBtn">⬆️ Restore pasted backup</button>
+        <button class="btn ghost full" id="restoreBtn">↩️ Restore hidden textbook words</button>
+        <button class="btn ghost full" id="resetStats">Reset learning progress</button>
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:12px;margin:18px 0">Vocabulary: Tiếng Hàn tổng hợp – Sơ cấp 1, lessons 1–7 (by lesson topic)</p>
+  </section>
+</main>
+
+<button class="btn red fab" id="fab" style="display:none">＋ Add word</button>
+
+<nav class="tabs"><div class="in">
+  <button data-v="study" class="on"><i>🃏</i>Study</button>
+  <button data-v="words"><i>📚</i>Words</button>
+  <button data-v="remind"><i>⏰</i>Reminders</button>
+</div></nav>
+
+<div class="mask" id="mask"><div class="sheet" id="sheet">
+  <h2 id="shTitle">Add a word</h2>
+  <label class="f">Korean *</label>
+  <input class="in-t" id="fKo" placeholder="e.g. 사과" autocomplete="off">
+  <label class="f">English meaning *</label>
+  <input class="in-t" id="fEn" placeholder="e.g. apple" autocomplete="off">
+  <label class="f">Romanization (optional)</label>
+  <input class="in-t" id="fRom" placeholder="e.g. sagwa" autocomplete="off">
+  <label class="f">Lesson</label>
+  <select class="in-t" id="fLes"></select>
+  <label class="f">Picture *</label>
+  <div class="picrow">
+    <div class="prev" id="fPrev">🖼️</div>
+    <div class="picbtns">
+      <button class="btn ghost" id="fPhoto" type="button">📷 Photo / gallery</button>
+      <input class="in-t" id="fEmo" placeholder="…or type an emoji" maxlength="8" autocomplete="off">
+    </div>
+  </div>
+  <input type="file" id="fFile" accept="image/*" hidden>
+  <div class="err" id="fErr"></div>
+  <div class="acts">
+    <button class="btn ghost" id="fDel" style="display:none;color:var(--bad)">Delete</button>
+    <button class="btn ghost" id="fCancel">Cancel</button>
+    <button class="btn pri" id="fSave">Save</button>
+  </div>
+</div></div>
+
+<div class="banner" id="banner"><div class="t">🔔 Time to study Korean vocabulary!<small id="bannerSub"></small></div><button id="bannerGo">Start</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- textbook vocabulary: lesson|korean|romanization|english|picture ---------- */
+const RAW=`1|안녕하세요|annyeonghaseyo|hello|👋
+1|감사합니다|gamsahamnida|thank you|🙏
+1|사람|saram|person|🧍
+1|이름|ireum|name|📛
+1|친구|chingu|friend|🧑‍🤝‍🧑
+1|학생|haksaeng|student|🧑‍🎓
+1|선생님|seonsaengnim|teacher|🧑‍🏫
+1|의사|uisa|doctor|🧑‍⚕️
+1|회사원|hoesawon|office worker|🧑‍💼
+1|가수|gasu|singer|🎤
+1|경찰|gyeongchal|police officer|👮
+1|요리사|yorisa|chef, cook|🧑‍🍳
+1|한국|hanguk|Korea|🇰🇷
+1|베트남|beteunam|Vietnam|🇻🇳
+1|미국|miguk|USA|🇺🇸
+1|일본|ilbon|Japan|🇯🇵
+1|중국|jungguk|China|🇨🇳
+1|영국|yeongguk|UK|🇬🇧
+1|프랑스|peurangseu|France|🇫🇷
+1|호주|hoju|Australia|🇦🇺
+2|학교|hakgyo|school|🏫
+2|책|chaek|book|📕
+2|공책|gongchaek|notebook|📓
+2|연필|yeonpil|pencil|✏️
+2|볼펜|bolpen|ballpoint pen|🖊️
+2|가방|gabang|bag|🎒
+2|시계|sigye|clock, watch|⏰
+2|의자|uija|chair|🪑
+2|컴퓨터|keompyuteo|computer|💻
+2|휴대폰|hyudaepon|mobile phone|📱
+2|우산|usan|umbrella|☂️
+2|안경|angyeong|glasses|👓
+2|문|mun|door|🚪
+2|창문|changmun|window|🪟
+2|지도|jido|map|🗺️
+2|달력|dallyeok|calendar|📅
+2|도서관|doseogwan|library|📚
+2|식당|sikdang|restaurant, cafeteria|🍽️
+2|화장실|hwajangsil|restroom|🚻
+2|가위|gawi|scissors|✂️
+2|종이|jongi|paper|📄
+3|가다|gada|to go|🚶
+3|먹다|meokda|to eat|🍴
+3|마시다|masida|to drink|🥤
+3|자다|jada|to sleep|😴
+3|공부하다|gongbuhada|to study|📝
+3|일하다|ilhada|to work|💼
+3|운동하다|undonghada|to exercise|🏋️
+3|읽다|ikda|to read|📖
+3|쓰다|sseuda|to write|✍️
+3|보다|boda|to see, to watch|👀
+3|듣다|deutda|to listen|🎧
+3|만나다|mannada|to meet|🤝
+3|사다|sada|to buy|🛒
+3|전화하다|jeonhwahada|to make a phone call|📞
+3|요리하다|yorihada|to cook|🍳
+3|쉬다|swida|to rest|😌
+3|씻다|ssitda|to wash|🧼
+3|좋아하다|joahada|to like|❤️
+3|노래하다|noraehada|to sing|🎶
+3|춤추다|chumchuda|to dance|💃
+3|수영하다|suyeonghada|to swim|🏊
+4|은행|eunhaeng|bank|🏦
+4|병원|byeongwon|hospital|🏥
+4|우체국|ucheguk|post office|🏤
+4|백화점|baekhwajeom|department store|🏬
+4|편의점|pyeonuijeom|convenience store|🏪
+4|시장|sijang|market|🧺
+4|공원|gongwon|park|🏞️
+4|영화관|yeonghwagwan|movie theater|🎬
+4|약국|yakguk|pharmacy|💊
+4|호텔|hotel|hotel|🏨
+4|공항|gonghang|airport|✈️
+4|회사|hoesa|company|🏢
+4|교회|gyohoe|church|⛪
+4|역|yeok|station|🚉
+4|아침|achim|morning, breakfast|🌅
+4|점심|jeomsim|lunch, midday|🌞
+4|저녁|jeonyeok|evening, dinner|🌇
+4|밤|bam|night|🌙
+5|사과|sagwa|apple|🍎
+5|바나나|banana|banana|🍌
+5|포도|podo|grapes|🍇
+5|수박|subak|watermelon|🍉
+5|딸기|ttalgi|strawberry|🍓
+5|귤|gyul|tangerine|🍊
+5|우유|uyu|milk|🥛
+5|빵|ppang|bread|🍞
+5|계란|gyeran|egg|🥚
+5|물|mul|water|💧
+5|주스|juseu|juice|🧃
+5|커피|keopi|coffee|☕
+5|옷|ot|clothes|👕
+5|신발|sinbal|shoes|👟
+5|모자|moja|hat, cap|🧢
+5|치마|chima|skirt|👗
+5|바지|baji|pants, trousers|👖
+5|돈|don|money|💵
+5|하나|hana|one (native)|1️⃣
+5|둘|dul|two (native)|2️⃣
+5|셋|set|three (native)|3️⃣
+5|넷|net|four (native)|4️⃣
+5|다섯|daseot|five (native)|5️⃣
+5|비싸다|bissada|expensive|💎
+5|싸다|ssada|cheap|🏷️
+6|밥|bap|rice, meal|🍚
+6|김치|gimchi|kimchi|🥬
+6|불고기|bulgogi|bulgogi (grilled beef)|🥩
+6|비빔밥|bibimbap|bibimbap (mixed rice)|🥘
+6|찌개|jjigae|stew|🍲
+6|라면|ramyeon|ramen|🍜
+6|김밥|gimbap|gimbap (rice roll)|🍙
+6|치킨|chikin|fried chicken|🍗
+6|피자|pija|pizza|🍕
+6|햄버거|haembeogeo|hamburger|🍔
+6|생선|saengseon|fish (food)|🐟
+6|고기|gogi|meat|🍖
+6|맛있다|masitda|delicious|😋
+6|맵다|maepda|spicy|🥵
+6|달다|dalda|sweet|🍬
+6|짜다|jjada|salty|🧂
+6|숟가락|sutgarak|spoon|🥄
+6|젓가락|jeotgarak|chopsticks|🥢
+6|차|cha|tea|🍵
+6|맥주|maekju|beer|🍺
+6|케이크|keikeu|cake|🍰
+7|집|jip|house, home|🏠
+7|아파트|apateu|apartment|🏙️
+7|침대|chimdae|bed|🛏️
+7|소파|sopa|sofa|🛋️
+7|텔레비전|tellebijeon|television|📺
+7|냉장고|naengjanggo|refrigerator|🧊
+7|욕실|yoksil|bathroom|🛁
+7|거울|geoul|mirror|🪞
+7|열쇠|yeolsoe|key|🔑
+7|꽃|kkot|flower|🌸
+7|고양이|goyangi|cat|🐱
+7|개|gae|dog|🐶
+7|정원|jeongwon|garden|🏡
+7|위|wi|on, above|⬆️
+7|아래|arae|under, below|⬇️
+7|왼쪽|oenjjok|left|⬅️
+7|오른쪽|oreunjjok|right|➡️
+7|안|an|inside|📥
+7|밖|bak|outside|🌳
+7|있다|itda|to be (there), to have|✅
+7|없다|eopda|to not be, to not have|❌`;
+
+const LESSONS={1:'Bài 1 · 소개 Introductions',2:'Bài 2 · 학교 School',3:'Bài 3 · 일상생활 Daily life I',4:'Bài 4 · 일상생활 Daily life II',5:'Bài 5 · 물건 사기 Shopping',6:'Bài 6 · 음식 Food',7:'Bài 7 · 집 Home',0:'My words'};
+const SHORT={1:'Bài 1',2:'Bài 2',3:'Bài 3',4:'Bài 4',5:'Bài 5',6:'Bài 6',7:'Bài 7',0:'My words'};
+const BASE=RAW.trim().split('\n').map(l=>{const [L,ko,rom,en,img]=l.split('|');return {id:'b:'+ko,lesson:+L,ko,rom,en,img,builtin:true}});
+
+/* ---------- storage ---------- */
+const S={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+         set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let custom=S.get('kv_custom',[]), over=S.get('kv_over',{}), hidden=S.get('kv_hidden',[]), stats=S.get('kv_stats',{});
+let sel=S.get('kv_sel',[1,2,3,4,5,6,7,0]);
+let opt=Object.assign({tts:true,rom:true,sfx:true},S.get('kv_opt',{}));
+function allWords(){return BASE.filter(w=>!hidden.includes(w.id)).map(w=>over[w.id]?Object.assign({},w,over[w.id]):w).concat(custom)}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const isPhoto=img=>typeof img==='string'&&img.startsWith('data:');
+const pic=w=>isPhoto(w.img)?`<img src="${w.img}" alt="">`:`<span class="emo">${esc(w.img||'❓')}</span>`;
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* ---------- sound ---------- */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+document.addEventListener('pointerdown',ac,{passive:true});
+function tone(f,st,dur,type='sine',vol=.22){const a=ac();if(!a)return;const t0=a.currentTime+st,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.01);g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+  o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.05)}
+function sfx(k){if(!opt.sfx)return;if(k==='ok'){tone(880,0,.14);tone(1320,.09,.25)}else{tone(240,0,.22,'triangle',.25);tone(180,.12,.3,'triangle',.25)}}
+function chime(){for(let r=0;r<3;r++){const b=r*1.4;tone(659,b,.9,'sine',.35);tone(784,b+.22,.9,'sine',.35);tone(1047,b+.44,1.2,'sine',.35)}}
+function speak(t){if(!opt.tts||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';
+  const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+try{speechSynthesis.getVoices()}catch(e){}
+
+/* ---------- lesson chips ---------- */
+function renderChips(){
+  const ids=[1,2,3,4,5,6,7,0];const all=ids.every(i=>sel.includes(i));
+  $('#chips').innerHTML=`<button class="chip ${all?'on':''}" data-l="all">All</button>`+ids.map(i=>`<button class="chip ${!all&&sel.includes(i)?'on':''}" data-l="${i}">${SHORT[i]}</button>`).join('');
+}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const l=b.dataset.l;const ids=[1,2,3,4,5,6,7,0];
+  const all=ids.every(i=>sel.includes(i));
+  if(l==='all')sel=ids.slice();else{const n=+l;if(all)sel=[n];else if(sel.includes(n)){sel=sel.filter(x=>x!==n);if(!sel.length)sel=ids.slice()}else sel.push(n)}
+  S.set('kv_sel',sel);renderChips();nextQ();renderList()});
+
+/* ---------- quiz ---------- */
+let cur=null,answered=false,lastId=null,advT=null,sess={n:0,ok:0,streak:0};
+function pool(){return allWords().filter(w=>sel.includes(w.lesson))}
+function weight(w){const s=stats[w.id]||{r:0,w:0};return Math.max(.3,1+s.w*2-s.r*.4)}
+function pickTarget(p){const c=p.length>1?p.filter(w=>w.id!==lastId):p;let tot=c.reduce((a,w)=>a+weight(w),0),r=Math.random()*tot;
+  for(const w of c){r-=weight(w);if(r<=0)return w}return c[c.length-1]}
+function buildOpts(t,p){const o=[t];
+  const add=list=>{for(const w of shuffle(list)){if(o.length>=4)break;if(o.some(x=>x.id===w.id||x.ko===w.ko||x.img===w.img||x.en===w.en))continue;o.push(w)}};
+  add(p);if(o.length<4)add(allWords());return shuffle(o)}
+function nextQ(){
+  clearTimeout(advT);const p=pool();
+  if(p.length<1){$('#card').innerHTML=`<div class="empty">No words in this selection yet.<br><br><button class="btn red" onclick="openSheet()">＋ Add a word</button></div>`;return}
+  if(allWords().length<4){$('#card').innerHTML=`<div class="empty">Add at least 4 words to start.</div>`;return}
+  const t=pickTarget(p);lastId=t.id;
+  cur={t,mode:Math.random()<.5?'i2t':'t2i',opts:buildOpts(t,p)};answered=false;renderCard();
+}
+function renderCard(){
+  const {t,mode,opts}=cur;let h='';
+  if(mode==='i2t'){
+    h=`<div class="prompt">What is this in Korean?</div><div class="hero">${pic(t)}</div>
+       <div class="opts txt">${opts.map((w,i)=>`<button class="opt" data-i="${i}">${esc(w.ko)}<span class="sub" hidden></span></button>`).join('')}</div>`;
+  }else{
+    h=`<div class="prompt">Tap the picture for</div><div class="hero"><div class="ko">${esc(t.ko)}</div>${opt.rom&&t.rom?`<div class="rom">${esc(t.rom)}</div>`:''}
+       <button class="spk" id="spk">🔊 Listen</button></div>
+       <div class="opts pic">${opts.map((w,i)=>`<button class="opt" data-i="${i}">${pic(w)}<span class="sub" hidden></span></button>`).join('')}</div>`;
+  }
+  h+=`<div class="reveal" id="reveal"></div>`;
+  $('#card').innerHTML=h;
+  const s=$('#spk');if(s)s.onclick=()=>{const o=opt.tts;opt.tts=true;speak(t.ko);opt.tts=o};
+}
+$('#card').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||answered)return;answer(+b.dataset.i)});
+function answer(i){
+  answered=true;const {t,opts,mode}=cur,picked=opts[i],ok=picked.id===t.id;
+  const s=stats[t.id]||{r:0,w:0};ok?s.r++:s.w++;stats[t.id]=s;S.set('kv_stats',stats);
+  sess.n++;if(ok){sess.ok++;sess.streak++}else sess.streak=0;renderScore();
+  document.querySelectorAll('#card .opt').forEach((b,j)=>{const w=opts[j];const sub=b.querySelector('.sub');
+    sub.textContent=mode==='i2t'?w.en:w.ko;sub.hidden=false;
+    if(w.id===t.id)b.classList.add('ok');else if(j===i)b.classList.add('bad');else b.classList.add('dim')});
+  let r=`<div class="big">${esc(t.ko)}${opt.rom&&t.rom?` <span class="en">· ${esc(t.rom)}</span>`:''}</div><div class="en">= ${esc(t.en)}</div>`;
+  if(!ok)r+=`<div style="color:var(--bad);margin-top:4px;font-size:14px">You picked ${esc(picked.ko)} = ${esc(picked.en)}</div><button class="btn pri full nextbtn" id="nextB">Next →</button>`;
+  $('#reveal').innerHTML=r;
+  sfx(ok?'ok':'bad');setTimeout(()=>speak(t.ko),ok?250:350);
+  if(ok)advT=setTimeout(nextQ,1500);else{$('#nextB').onclick=nextQ;setTimeout(()=>$('#nextB')&&$('#nextB').scrollIntoView({behavior:'smooth',block:'center'}),60)}
+}
+function renderScore(){$('#score').innerHTML=`✓ <strong>${sess.ok}</strong>/${sess.n} · 🔥${sess.streak}`}
+
+/* ---------- word list ---------- */
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase();const ws=allWords();let h='';
+  for(const L of [0,1,2,3,4,5,6,7]){
+    const g=ws.filter(w=>w.lesson===L&&(!q||w.ko.includes(q)||w.en.toLowerCase().includes(q)||(w.rom||'').toLowerCase().includes(q)));
+    if(!g.length)continue;
+    h+=`<div class="grp">${esc(LESSONS[L])} · ${g.length}</div>`+g.map(w=>{const s=stats[w.id];
+      return `<div class="row" data-id="${esc(w.id)}"><div class="th">${pic(w)}</div><div class="tx"><div class="k">${esc(w.ko)}</div><div class="e">${esc(w.rom?w.rom+' · ':'')}${esc(w.en)}${s?` · ✓${s.r} ✗${s.w}`:''}</div></div><button class="ed" data-ed="1" aria-label="Edit">✏️</button></div>`}).join('');
+  }
+  $('#list').innerHTML=h||`<div class="empty">No words found.</div>`;
+}
+$('#q').addEventListener('input',renderList);
+$('#list').addEventListener('click',e=>{const row=e.target.closest('.row');if(!row)return;const w=allWords().find(x=>x.id===row.dataset.id);if(!w)return;
+  if(e.target.closest('[data-ed]'))openSheet(w);else{const o=opt.tts;opt.tts=true;speak(w.ko);opt.tts=o}});
+
+/* ---------- add / edit sheet ---------- */
+let editing=null,fImg='';
+$('#fLes').innerHTML=[0,1,2,3,4,5,6,7].map(i=>`<option value="${i}">${esc(LESSONS[i])}</option>`).join('');
+function setPrev(){$('#fPrev').innerHTML=fImg?(isPhoto(fImg)?`<img src="${fImg}" alt="">`:esc(fImg)):'🖼️'}
+function openSheet(w){
+  editing=w||null;fImg=w?w.img:'';
+  $('#shTitle').textContent=w?'Edit word':'Add a word';
+  $('#fKo').value=w?w.ko:'';$('#fEn').value=w?w.en:'';$('#fRom').value=w?(w.rom||''):'';
+  $('#fLes').value=w?w.lesson:(sel.length===1?sel[0]:0);$('#fKo').disabled=!!(w&&w.builtin);$('#fLes').disabled=!!(w&&w.builtin);
+  $('#fEmo').value=w&&!isPhoto(w.img)?w.img:'';$('#fErr').textContent='';
+  $('#fDel').style.display=w?'':'none';$('#fDel').textContent=w&&w.builtin?'Hide':'Delete';
+  setPrev();$('#mask').classList.add('on');
+}
+function closeSheet(){$('#mask').classList.remove('on')}
+$('#fCancel').onclick=closeSheet;
+$('#mask').addEventListener('click',e=>{if(e.target.id==='mask')closeSheet()});
+$('#fPhoto').onclick=()=>$('#fFile').click();
+$('#fEmo').addEventListener('input',e=>{const v=e.target.value.trim();if(v){fImg=v;setPrev()}});
+$('#fFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{fImg=await squareJpeg(f,320);$('#fEmo').value='';setPrev()}catch(err){$('#fErr').textContent='Could not read that image.'}});
+function squareJpeg(file,M){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;
+  im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=Math.min(M,s);
+    c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75))};im.src=r.result};r.readAsDataURL(file)})}
+$('#fSave').onclick=()=>{
+  const ko=$('#fKo').value.trim(),en=$('#fEn').value.trim(),rom=$('#fRom').value.trim(),lesson=+$('#fLes').value;
+  if(!ko||!en){$('#fErr').textContent='Korean and English are required.';return}
+  if(!fImg){$('#fErr').textContent='Add a photo or an emoji as the picture.';return}
+  if(editing&&editing.builtin){over[editing.id]={en,rom,img:fImg};if(!S.set('kv_over',over)){$('#fErr').textContent='Phone storage is full — try a smaller photo.';return}}
+  else{
+    const w={id:editing?editing.id:'c:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),lesson,ko,rom,en,img:fImg};
+    const next=editing?custom.map(x=>x.id===w.id?w:x):custom.concat(w);
+    if(!S.set('kv_custom',next)){$('#fErr').textContent='Phone storage is full — try a smaller photo.';return}
+    custom=next;
+    if(!editing&&!sel.includes(lesson)){sel.push(lesson);S.set('kv_sel',sel);renderChips()}
+  }
+  closeSheet();renderList();toast(editing?'Saved':'Word added ✓');if(!cur||!answered)nextQ();
+};
+$('#fDel').onclick=()=>{if(!editing)return;
+  if(editing.builtin){hidden.push(editing.id);S.set('kv_hidden',hidden);toast('Hidden from study')}
+  else{custom=custom.filter(x=>x.id!==editing.id);S.set('kv_custom',custom);toast('Deleted')}
+  closeSheet();renderList();nextQ()};
+$('#fab').onclick=()=>openSheet();
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+function showView(v){
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  $('#chips').style.display=v==='remind'?'none':'';$('#fab').style.display=v==='words'?'':'none';
+  if(v==='words')renderList();if(v==='remind')renderRemind();window.scrollTo(0,0);
+}
+
+/* ---------- reminders ---------- */
+const SLOTS=[[6,30],[10,0],[15,0]];
+const fmt=(h,m)=>String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+function nextSlot(){const now=new Date();for(const [h,m] of SLOTS){const t=new Date(now);t.setHours(h,m,0,0);if(t>now)return {h,m,t}}
+  const t=new Date(now);t.setDate(t.getDate()+1);t.setHours(SLOTS[0][0],SLOTS[0][1],0,0);return {h:SLOTS[0][0],m:SLOTS[0][1],t}}
+function renderRemind(){const n=nextSlot();
+  $('#times').innerHTML=SLOTS.map(([h,m])=>`<div class="time ${h===n.h&&m===n.m?'nx':''}">${fmt(h,m)}</div>`).join('');
+  const mins=Math.round((n.t-new Date())/60000);$('#nextTxt').textContent=`Next reminder at ${fmt(n.h,n.m)} — in ${Math.floor(mins/60)}h ${mins%60}m. Keep this app open (or in a tab) for the in-app chime.`;
+  let p='unsupported';try{p=Notification.permission}catch(e){}
+  $('#notifBtn').textContent=p==='granted'?'✅ Notifications allowed':p==='denied'?'Notifications blocked in browser settings':p==='unsupported'?'Notifications not supported here':'🔔 Allow notifications';
+  $('#ttsSw').checked=opt.tts;$('#romSw').checked=opt.rom;$('#sfxSw').checked=opt.sfx;
+}
+function checkReminders(){
+  const now=new Date(),day=now.toDateString(),fired=S.get('kv_fired',{});
+  for(const [h,m] of SLOTS){const t=new Date(now);t.setHours(h,m,0,0);const key=day+' '+fmt(h,m),diff=now-t;
+    if(diff>=0&&diff<60*60*1000&&!fired[key]){Object.keys(fired).forEach(k=>{if(!k.startsWith(day))delete fired[k]});fired[key]=1;S.set('kv_fired',fired);fire(h,m);break}}
+  if($('#v-remind').classList.contains('on'))renderRemind();
+}
+function fire(h,m){
+  chime();$('#bannerSub').textContent=`${fmt(h,m)} study session · 학습 시간이에요!`;$('#banner').classList.add('on');
+  try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}
+  try{if(Notification.permission==='granted'){const title='🔔 Time to study Korean vocabulary!',o={body:`${fmt(h,m)} — 한국어 공부할 시간이에요!`,tag:'kv-'+h+m,requireInteraction:true,icon:'icon-192.png',vibrate:[300,150,300]};
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)).catch(()=>{});else new Notification(title,o)}}catch(e){}
+}
+$('#bannerGo').onclick=()=>{$('#banner').classList.remove('on');showView('study');nextQ()};
+$('#testSnd').onclick=()=>{chime();$('#bannerSub').textContent='This is how your reminder will sound';$('#banner').classList.add('on')};
+$('#notifBtn').onclick=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications on':'Notifications not allowed')}catch(e){toast('Notifications not supported here')}renderRemind()};
+$('#ttsSw').onchange=e=>{opt.tts=e.target.checked;S.set('kv_opt',opt)};
+$('#romSw').onchange=e=>{opt.rom=e.target.checked;S.set('kv_opt',opt)};
+$('#sfxSw').onchange=e=>{opt.sfx=e.target.checked;S.set('kv_opt',opt)};
+setInterval(checkReminders,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});
+
+/* ---------- calendar file ---------- */
+function icsText(){
+  const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Korean Flashcards//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Korean study'];
+  for(const [h,m] of SLOTS){const hm=String(h).padStart(2,'0')+String(m).padStart(2,'0');
+    L.push('BEGIN:VEVENT',`UID:korean-vocab-${hm}@flashcards`,'DTSTAMP:20261202T000000Z',`DTSTART:${ds}T${hm}00`,'DURATION:PT15M','RRULE:FREQ=DAILY',
+      'SUMMARY:🔔 Time to study Korean vocabulary!','DESCRIPTION:Open your Korean Flashcards app and practise 10 words.',
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Time to study Korean vocabulary!','TRIGGER:PT0M','END:VALARM',
+      'BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0M','END:VALARM','END:VEVENT')}
+  L.push('END:VCALENDAR');return L.join('\r\n')+'\r\n';
+}
+function download(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(e){toast('Download blocked here')}}
+
+/* ---------- backup ---------- */
+$('#expBtn').onclick=async()=>{const t=JSON.stringify({custom,over,hidden,stats});
+  try{await navigator.clipboard.writeText(t);toast('Backup copied — paste it into Notes to keep it')}catch(e){$('#impTxt').value=t;$('#impTxt').select();toast('Copy the text in the box below')}};
+$('#impBtn').onclick=()=>{const raw=$('#impTxt').value.trim();if(!raw){toast('Paste a backup first');return}
+  {try{const d=JSON.parse(raw);const ids=new Set(custom.map(x=>x.id));
+    (d.custom||[]).forEach(w=>{if(w&&w.ko&&w.en&&!ids.has(w.id))custom.push(w)});Object.assign(over,d.over||{});
+    hidden=Array.from(new Set(hidden.concat(d.hidden||[])));S.set('kv_custom',custom);S.set('kv_over',over);S.set('kv_hidden',hidden);
+    $('#impTxt').value='';toast('Backup restored');renderList();nextQ()}catch(err){toast('Not a valid backup')}}};
+$('#restoreBtn').onclick=()=>{hidden=[];S.set('kv_hidden',hidden);toast('Textbook words restored');renderList();nextQ()};
+$('#resetStats').onclick=()=>{stats={};S.set('kv_stats',stats);sess={n:0,ok:0,streak:0};renderScore();toast('Progress reset')};
+
+/* ---------- start ---------- */
+renderChips();renderScore();nextQ();checkReminders();
+if('serviceWorker' in navigator&&window.isSecureContext){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
