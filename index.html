@@ -123,6 +123,28 @@ label.f{display:block;font-size:12px;font-weight:800;color:var(--muted);text-tra
 @keyframes drop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
+
+/* grammar */
+.gtools{display:flex;gap:8px;align-items:center;margin:10px 0}
+.gtools .search{margin:0;flex:1}
+.gtools .btn{padding:11px 12px;font-size:13px;white-space:nowrap}
+.gp{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:8px;overflow:hidden}
+.gp summary{list-style:none;cursor:pointer;padding:12px 14px}
+.gp summary::-webkit-details-marker{display:none}
+.gp summary:after{content:'▾';float:right;color:var(--muted);margin-top:-22px}
+.gp[open] summary:after{content:'▴'}
+.gp .gt{font-weight:800;font-size:17px;color:var(--blue);padding-right:20px}
+.gp .gm{font-size:13px;color:var(--muted);margin-top:2px}
+.gp .gb{padding:0 14px 10px}
+.gexp{font-size:14px;line-height:1.5;margin:2px 0 6px}
+.gform{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px;margin:6px 0;font-weight:700;line-height:1.5}
+.gnote{font-size:13px;color:#8A5A00;background:#FFF6E0;border-radius:10px;padding:7px 10px;margin:6px 0}
+.gex{border-top:1px dashed var(--line);padding:9px 2px;cursor:pointer}
+.gex .gk{font-size:16px;line-height:1.55}
+.gex .gk b{color:var(--red)}
+.gex .gv{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.45;transition:filter .15s}
+.gex .gv.hid{filter:blur(6px)}
+.gcnt{font-size:12px;color:var(--muted);margin:2px 0 6px}
 </style>
 </head>
 <body>
@@ -141,6 +163,15 @@ label.f{display:block;font-size:12px;font-weight:800;color:var(--muted);text-tra
   <section class="view" id="v-words">
     <input class="search" id="q" placeholder="Search Korean or English…" autocomplete="off">
     <div id="list"></div>
+  </section>
+
+  <section class="view" id="v-grammar">
+    <div class="gtools">
+      <input class="search" id="gq" placeholder="Tìm ngữ pháp… (vd: 았어요, muốn)" autocomplete="off">
+      <button class="btn ghost" id="gOpen">Mở hết</button>
+    </div>
+    <label class="switch">Ẩn nghĩa tiếng Việt (bấm câu để xem) <input type="checkbox" id="gHide"></label>
+    <div id="glist"></div>
   </section>
 
   <section class="view" id="v-remind">
@@ -174,7 +205,7 @@ label.f{display:block;font-size:12px;font-weight:800;color:var(--muted);text-tra
         <button class="btn ghost full" id="resetStats">Reset learning progress</button>
       </div>
     </div>
-    <p style="text-align:center;color:var(--muted);font-size:12px;margin:18px 0">Vocabulary: Tiếng Hàn tổng hợp – Sơ cấp 1, lessons 1–7 (by lesson topic)</p>
+    <p style="text-align:center;color:var(--muted);font-size:12px;margin:18px 0">Vocabulary: Tiếng Hàn tổng hợp – Sơ cấp 1, Bài 1–15</p>
   </section>
 </main>
 
@@ -183,6 +214,7 @@ label.f{display:block;font-size:12px;font-weight:800;color:var(--muted);text-tra
 <nav class="tabs"><div class="in">
   <button data-v="study" class="on"><i>🃏</i>Study</button>
   <button data-v="words"><i>📚</i>Words</button>
+  <button data-v="grammar"><i>📖</i>Grammar</button>
   <button data-v="remind"><i>⏰</i>Reminders</button>
 </div></nav>
 
@@ -216,55 +248,73 @@ label.f{display:block;font-size:12px;font-weight:800;color:var(--muted);text-tra
 <div class="banner" id="banner"><div class="t">🔔 Time to study Korean vocabulary!<small id="bannerSub"></small></div><button id="bannerGo">Start</button></div>
 <div class="toast" id="toast"></div>
 
+<script src="grammar.js"></script>
 <script>
 /* ---------- textbook vocabulary: lesson|korean|romanization|english|picture ---------- */
 const RAW=`1|안녕하세요|annyeonghaseyo|hello|👋
-1|감사합니다|gamsahamnida|thank you|🙏
-1|사람|saram|person|🧍
 1|이름|ireum|name|📛
-1|친구|chingu|friend|🧑‍🤝‍🧑
-1|학생|haksaeng|student|🧑‍🎓
-1|선생님|seonsaengnim|teacher|🧑‍🏫
-1|의사|uisa|doctor|🧑‍⚕️
-1|회사원|hoesawon|office worker|🧑‍💼
-1|가수|gasu|singer|🎤
-1|경찰|gyeongchal|police officer|👮
-1|요리사|yorisa|chef, cook|🧑‍🍳
+1|사람|saram|person|🧍
+1|나라|nara|country|🌏
 1|한국|hanguk|Korea|🇰🇷
 1|베트남|beteunam|Vietnam|🇻🇳
-1|미국|miguk|USA|🇺🇸
-1|일본|ilbon|Japan|🇯🇵
 1|중국|jungguk|China|🇨🇳
+1|일본|ilbon|Japan|🇯🇵
+1|미국|miguk|USA|🇺🇸
 1|영국|yeongguk|UK|🇬🇧
 1|프랑스|peurangseu|France|🇫🇷
 1|호주|hoju|Australia|🇦🇺
+1|태국|taeguk|Thailand|🇹🇭
+1|독일|dogil|Germany|🇩🇪
+1|직업|jigeop|job, occupation|💼
+1|학생|haksaeng|student|🧑‍🎓
+1|선생님|seonsaengnim|teacher|🧑‍🏫
+1|회사원|hoesawon|office worker|🧑‍💼
+1|의사|uisa|doctor|🧑‍⚕️
+1|간호사|ganhosa|nurse|💉
+1|경찰관|gyeongchalgwan|police officer|👮
+1|가수|gasu|singer|🎤
+1|기자|gija|journalist, reporter|📰
+1|요리사|yorisa|chef, cook|🧑‍🍳
+1|주부|jubu|homemaker|🧺
 2|학교|hakgyo|school|🏫
+2|교실|gyosil|classroom|👩‍🏫
+2|도서관|doseogwan|library|🏛️
+2|식당|sikdang|restaurant, cafeteria|🍽️
+2|화장실|hwajangsil|restroom|🚻
+2|사무실|samusil|office|🗄️
+2|기숙사|gisuksa|dormitory|🏘️
 2|책|chaek|book|📕
 2|공책|gongchaek|notebook|📓
-2|연필|yeonpil|pencil|✏️
+2|사전|sajeon|dictionary|🔤
 2|볼펜|bolpen|ballpoint pen|🖊️
+2|연필|yeonpil|pencil|✏️
+2|지우개|jiugae|eraser|🧽
 2|가방|gabang|bag|🎒
-2|시계|sigye|clock, watch|⏰
+2|책상|chaeksang|desk|🗃️
 2|의자|uija|chair|🪑
+2|시계|sigye|clock, watch|⌚
 2|컴퓨터|keompyuteo|computer|💻
 2|휴대폰|hyudaepon|mobile phone|📱
 2|우산|usan|umbrella|☂️
 2|안경|angyeong|glasses|👓
 2|문|mun|door|🚪
 2|창문|changmun|window|🪟
-2|지도|jido|map|🗺️
-2|달력|dallyeok|calendar|📅
-2|도서관|doseogwan|library|📚
-2|식당|sikdang|restaurant, cafeteria|🍽️
-2|화장실|hwajangsil|restroom|🚻
-2|가위|gawi|scissors|✂️
-2|종이|jongi|paper|📄
+2|위|wi|on, above|⬆️
+2|아래|arae|under, below|⬇️
+2|앞|ap|front|⏩
+2|뒤|dwi|back, behind|⏪
+2|옆|yeop|side, next to|↔️
+2|안|an|inside|📦
+2|밖|bak|outside|🌳
+2|있다|itda|to be (there), to have|✅
+2|없다|eopda|to not be, to not have|❌
 3|가다|gada|to go|🚶
+3|오다|oda|to come|🔙
 3|먹다|meokda|to eat|🍴
 3|마시다|masida|to drink|🥤
 3|자다|jada|to sleep|😴
 3|공부하다|gongbuhada|to study|📝
-3|일하다|ilhada|to work|💼
+3|일하다|ilhada|to work|🛠️
 3|운동하다|undonghada|to exercise|🏋️
 3|읽다|ikda|to read|📖
 3|쓰다|sseuda|to write|✍️
@@ -272,109 +322,232 @@ const RAW=`1|안녕하세요|annyeonghaseyo|hello|👋
 3|듣다|deutda|to listen|🎧
 3|만나다|mannada|to meet|🤝
 3|사다|sada|to buy|🛒
-3|전화하다|jeonhwahada|to make a phone call|📞
-3|요리하다|yorihada|to cook|🍳
 3|쉬다|swida|to rest|😌
-3|씻다|ssitda|to wash|🧼
+3|이야기하다|iyagihada|to talk|🗣️
 3|좋아하다|joahada|to like|❤️
-3|노래하다|noraehada|to sing|🎶
-3|춤추다|chumchuda|to dance|💃
-3|수영하다|suyeonghada|to swim|🏊
-4|은행|eunhaeng|bank|🏦
-4|병원|byeongwon|hospital|🏥
-4|우체국|ucheguk|post office|🏤
-4|백화점|baekhwajeom|department store|🏬
-4|편의점|pyeonuijeom|convenience store|🏪
-4|시장|sijang|market|🧺
-4|공원|gongwon|park|🏞️
-4|영화관|yeonghwagwan|movie theater|🎬
-4|약국|yakguk|pharmacy|💊
-4|호텔|hotel|hotel|🏨
-4|공항|gonghang|airport|✈️
-4|회사|hoesa|company|🏢
-4|교회|gyohoe|church|⛪
-4|역|yeok|station|🚉
-4|아침|achim|morning, breakfast|🌅
-4|점심|jeomsim|lunch, midday|🌞
-4|저녁|jeonyeok|evening, dinner|🌇
-4|밤|bam|night|🌙
-5|사과|sagwa|apple|🍎
-5|바나나|banana|banana|🍌
-5|포도|podo|grapes|🍇
-5|수박|subak|watermelon|🍉
-5|딸기|ttalgi|strawberry|🍓
-5|귤|gyul|tangerine|🍊
-5|우유|uyu|milk|🥛
-5|빵|ppang|bread|🍞
-5|계란|gyeran|egg|🥚
-5|물|mul|water|💧
-5|주스|juseu|juice|🧃
-5|커피|keopi|coffee|☕
-5|옷|ot|clothes|👕
-5|신발|sinbal|shoes|👟
-5|모자|moja|hat, cap|🧢
-5|치마|chima|skirt|👗
-5|바지|baji|pants, trousers|👖
-5|돈|don|money|💵
-5|하나|hana|one (native)|1️⃣
-5|둘|dul|two (native)|2️⃣
-5|셋|set|three (native)|3️⃣
-5|넷|net|four (native)|4️⃣
-5|다섯|daseot|five (native)|5️⃣
-5|비싸다|bissada|expensive|💎
-5|싸다|ssada|cheap|🏷️
-6|밥|bap|rice, meal|🍚
-6|김치|gimchi|kimchi|🥬
-6|불고기|bulgogi|bulgogi (grilled beef)|🥩
-6|비빔밥|bibimbap|bibimbap (mixed rice)|🥘
-6|찌개|jjigae|stew|🍲
-6|라면|ramyeon|ramen|🍜
-6|김밥|gimbap|gimbap (rice roll)|🍙
-6|치킨|chikin|fried chicken|🍗
-6|피자|pija|pizza|🍕
-6|햄버거|haembeogeo|hamburger|🍔
-6|생선|saengseon|fish (food)|🐟
-6|고기|gogi|meat|🍖
-6|맛있다|masitda|delicious|😋
-6|맵다|maepda|spicy|🥵
-6|달다|dalda|sweet|🍬
-6|짜다|jjada|salty|🧂
-6|숟가락|sutgarak|spoon|🥄
-6|젓가락|jeotgarak|chopsticks|🥢
-6|차|cha|tea|🍵
-6|맥주|maekju|beer|🍺
-6|케이크|keikeu|cake|🍰
-7|집|jip|house, home|🏠
-7|아파트|apateu|apartment|🏙️
-7|침대|chimdae|bed|🛏️
-7|소파|sopa|sofa|🛋️
-7|텔레비전|tellebijeon|television|📺
-7|냉장고|naengjanggo|refrigerator|🧊
-7|욕실|yoksil|bathroom|🛁
-7|거울|geoul|mirror|🪞
-7|열쇠|yeolsoe|key|🔑
-7|꽃|kkot|flower|🌸
-7|고양이|goyangi|cat|🐱
-7|개|gae|dog|🐶
-7|정원|jeongwon|garden|🏡
-7|위|wi|on, above|⬆️
-7|아래|arae|under, below|⬇️
-7|왼쪽|oenjjok|left|⬅️
-7|오른쪽|oreunjjok|right|➡️
-7|안|an|inside|📥
-7|밖|bak|outside|🌳
-7|있다|itda|to be (there), to have|✅
-7|없다|eopda|to not be, to not have|❌`;
+3|친구|chingu|friend|🧑‍🤝‍🧑
+3|회사|hoesa|company|🏢
+3|은행|eunhaeng|bank|🏦
+3|병원|byeongwon|hospital|🏥
+3|우체국|ucheguk|post office|🏤
+3|백화점|baekhwajeom|department store|🏬
+3|시장|sijang|market|🥕
+3|공원|gongwon|park|🏞️
+4|월요일|woryoil|Monday|🌕
+4|화요일|hwayoil|Tuesday|🔥
+4|수요일|suyoil|Wednesday|💦
+4|목요일|mogyoil|Thursday|🌲
+4|금요일|geumyoil|Friday|🥇
+4|토요일|toyoil|Saturday|🪨
+4|일요일|iryoil|Sunday|☀️
+4|요일|yoil|day of the week|📅
+4|날짜|naljja|date|📆
+4|오늘|oneul|today|📍
+4|어제|eoje|yesterday|⏮️
+4|내일|naeil|tomorrow|⏭️
+4|일|il|one (Sino-Korean)|1️⃣
+4|이|i|two (Sino-Korean)|2️⃣
+4|삼|sam|three (Sino-Korean)|3️⃣
+4|사|sa|four (Sino-Korean)|4️⃣
+4|오|o|five (Sino-Korean)|5️⃣
+4|육|yuk|six (Sino-Korean)|6️⃣
+4|칠|chil|seven (Sino-Korean)|7️⃣
+4|팔|pal|eight (Sino-Korean)|8️⃣
+4|구|gu|nine (Sino-Korean)|9️⃣
+4|십|sip|ten (Sino-Korean)|🔟
+5|하나|hana|one (native)|☝️
+5|둘|dul|two (native)|✌️
+5|셋|set|three (native)|🤟
+5|넷|net|four (native)|🍀
+5|다섯|daseot|five (native)|🖐️
+5|시|si|o'clock, hour|🕐
+5|분|bun|minute|⏱️
+5|시간|sigan|time, hours|⌛
+5|오전|ojeon|a.m., morning|🌄
+5|오후|ohu|p.m., afternoon|🌆
+5|아침|achim|morning, breakfast|🌅
+5|점심|jeomsim|lunch, midday|🍱
+5|저녁|jeonyeok|evening, dinner|🌇
+5|밤|bam|night|🌃
+5|일어나다|ireonada|to get up|⏰
+5|씻다|ssitda|to wash|🧼
+5|샤워하다|syawohada|to take a shower|🚿
+5|출근하다|chulgeunhada|to go to work|🏃
+5|퇴근하다|toegeunhada|to leave work|🔚
+5|수업|sueop|class, lesson|📚
+6|주말|jumal|weekend|🗓️
+6|영화|yeonghwa|movie|🎬
+6|등산하다|deungsanhada|to go hiking|🥾
+6|산|san|mountain|⛰️
+6|바다|bada|sea|🌊
+6|수영하다|suyeonghada|to swim|🏊
+6|쇼핑하다|syopinghada|to go shopping|🛍️
+6|청소하다|cheongsohada|to clean|🧹
+6|빨래하다|ppallaehada|to do laundry|🧦
+6|요리하다|yorihada|to cook|🍳
+6|산책하다|sanchaekhada|to take a walk|🐕
+6|여행하다|yeohaenghada|to travel|🧳
+6|노래방|noraebang|karaoke room|🎶
+6|게임하다|geimhada|to play games|🎮
+7|가게|gage|shop, store|🏪
+7|얼마|eolma|how much|❓
+7|원|won|won (currency)|💵
+7|돈|don|money|💸
+7|사과|sagwa|apple|🍎
+7|배|bae|pear|🍐
+7|귤|gyul|tangerine|🍊
+7|딸기|ttalgi|strawberry|🍓
+7|바나나|banana|banana|🍌
+7|포도|podo|grapes|🍇
+7|수박|subak|watermelon|🍉
+7|우유|uyu|milk|🥛
+7|빵|ppang|bread|🍞
+7|주스|juseu|juice|🧃
+7|물|mul|water|💧
+7|콜라|kolla|cola|🥫
+7|과자|gwaja|snack, cookie|🍪
+7|개|gae|item (counter)|🔢
+7|병|byeong|bottle (counter)|🍾
+7|잔|jan|cup, glass (counter)|🥂
+7|권|gwon|volume (counter for books)|📚
+7|장|jang|sheet (counter for paper)|📄
+7|비싸다|bissada|expensive|💎
+7|싸다|ssada|cheap|🏷️
+7|주다|juda|to give|🤲
+8|밥|bap|rice, meal|🍚
+8|김치|gimchi|kimchi|🥬
+8|불고기|bulgogi|bulgogi (grilled beef)|🥩
+8|비빔밥|bibimbap|bibimbap (mixed rice)|🥘
+8|김치찌개|gimchijjigae|kimchi stew|🍲
+8|냉면|naengmyeon|cold noodles|🍝
+8|삼계탕|samgyetang|ginseng chicken soup|🐔
+8|김밥|gimbap|gimbap (rice roll)|🍙
+8|떡볶이|tteokbokki|tteokbokki (spicy rice cakes)|🌶️
+8|라면|ramyeon|ramen|🍜
+8|고기|gogi|meat|🍖
+8|생선|saengseon|fish (food)|🐟
+8|맛있다|masitda|delicious|😋
+8|맛없다|madeopda|not tasty|🤢
+8|맵다|maepda|spicy|🥵
+8|짜다|jjada|salty|🧂
+8|달다|dalda|sweet|🍬
+8|싱겁다|singgeopda|bland|😐
+8|숟가락|sutgarak|spoon|🥄
+8|젓가락|jeotgarak|chopsticks|🥢
+8|메뉴|menyu|menu|📋
+8|커피|keopi|coffee|☕
+8|차|cha|tea|🍵
+8|맥주|maekju|beer|🍺
+9|집|jip|house, home|🏠
+9|아파트|apateu|apartment|🏙️
+9|방|bang|room|🛌
+9|거실|geosil|living room|🛋️
+9|부엌|bueok|kitchen|🫕
+9|욕실|yoksil|bathroom|🛁
+9|침대|chimdae|bed|🛏️
+9|냉장고|naengjanggo|refrigerator|🧊
+9|텔레비전|tellebijeon|television|📺
+9|옷장|otjang|wardrobe|👔
+9|세탁기|setakgi|washing machine|🫧
+9|에어컨|eeokeon|air conditioner|🌀
+9|넓다|neolpda|spacious, wide|📏
+9|좁다|jopda|narrow, cramped|🤏
+9|크다|keuda|big|🐘
+9|작다|jakda|small|🐜
+9|깨끗하다|kkaekkeuthada|clean|✨
+9|조용하다|joyonghada|quiet|🤫
+9|편하다|pyeonhada|comfortable|😊
+10|가족|gajok|family|👨‍👩‍👧
+10|할아버지|harabeoji|grandfather|👴
+10|할머니|halmeoni|grandmother|👵
+10|아버지|abeoji|father|👨
+10|어머니|eomeoni|mother|👩
+10|부모님|bumonim|parents|👫
+10|형|hyeong|older brother (of a male)|🧔
+10|오빠|oppa|older brother (of a female)|🧑
+10|누나|nuna|older sister (of a male)|👩‍🦰
+10|언니|eonni|older sister (of a female)|👱‍♀️
+10|남동생|namdongsaeng|younger brother|🧒
+10|여동생|yeodongsaeng|younger sister|👧
+10|남편|nampyeon|husband|🤵
+10|아내|anae|wife|👰
+10|아들|adeul|son|👦
+10|딸|ttal|daughter|👩‍🦱
+10|아기|agi|baby|👶
+11|날씨|nalssi|weather|🌤️
+11|봄|bom|spring|🌷
+11|여름|yeoreum|summer|🏖️
+11|가을|gaeul|autumn|🍂
+11|겨울|gyeoul|winter|⛄
+11|덥다|deopda|hot (weather)|🌡️
+11|춥다|chupda|cold (weather)|🥶
+11|따뜻하다|ttatteuthada|warm|🌼
+11|시원하다|siwonhada|cool|🍃
+11|비|bi|rain|🌧️
+11|눈|nun|snow|❄️
+11|바람|baram|wind|💨
+11|구름|gureum|cloud|☁️
+11|맑다|makda|clear, sunny|🌈
+11|흐리다|heurida|cloudy, overcast|🌫️
+12|전화|jeonhwa|telephone, phone call|☎️
+12|전화번호|jeonhwabeonho|phone number|#️⃣
+12|전화하다|jeonhwahada|to make a phone call|📞
+12|여보세요|yeoboseyo|hello (on the phone)|📲
+12|문자|munja|text message|💬
+12|메시지|mesiji|message|✉️
+12|바꾸다|bakkuda|to change, to put (someone) on|🔄
+12|잠깐만|jamkkanman|just a moment|⏳
+13|생일|saengil|birthday|🎂
+13|선물|seonmul|gift, present|🎁
+13|파티|pati|party|🎉
+13|축하하다|chukahada|to congratulate|🥳
+13|케이크|keikeu|cake|🍰
+13|꽃|kkot|flower|💐
+13|초대하다|chodaehada|to invite|💌
+13|미역국|miyeokguk|seaweed soup|🥣
+13|카드|kadeu|card|🎴
+13|받다|batda|to receive|🫴
+14|취미|chwimi|hobby|⭐
+14|음악|eumak|music|🎼
+14|노래|norae|song|🎵
+14|춤|chum|dance|💃
+14|사진|sajin|photo|📷
+14|그림|geurim|picture, drawing|🎨
+14|독서|dokseo|reading (hobby)|📗
+14|축구|chukgu|soccer|⚽
+14|야구|yagu|baseball|⚾
+14|농구|nonggu|basketball|🏀
+14|테니스|teniseu|tennis|🎾
+14|배드민턴|baedeuminteon|badminton|🏸
+14|기타|gita|guitar|🎸
+14|피아노|piano|piano|🎹
+15|교통|gyotong|traffic, transportation|🚦
+15|버스|beoseu|bus|🚌
+15|지하철|jihacheol|subway|🚇
+15|택시|taeksi|taxi|🚕
+15|기차|gicha|train|🚆
+15|비행기|bihaenggi|airplane|✈️
+15|자동차|jadongcha|car|🚗
+15|자전거|jajeongeo|bicycle|🚲
+15|공항|gonghang|airport|🛫
+15|역|yeok|station|🚉
+15|정류장|jeongnyujang|bus stop|🚏
+15|타다|tada|to ride, to get on|🚖
+15|내리다|naerida|to get off|🛬
+15|갈아타다|garatada|to transfer|🔁
+15|걸리다|geollida|to take (time)|⏲️
+15|걸어가다|georeogada|to go on foot|👣`;
 
-const LESSONS={1:'Bài 1 · 소개 Introductions',2:'Bài 2 · 학교 School',3:'Bài 3 · 일상생활 Daily life I',4:'Bài 4 · 일상생활 Daily life II',5:'Bài 5 · 물건 사기 Shopping',6:'Bài 6 · 음식 Food',7:'Bài 7 · 집 Home',0:'My words'};
-const SHORT={1:'Bài 1',2:'Bài 2',3:'Bài 3',4:'Bài 4',5:'Bài 5',6:'Bài 6',7:'Bài 7',0:'My words'};
+const LIDS=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0];
+const LESSONS={1:'Bài 1 · 소개 Giới thiệu',2:'Bài 2 · 학교 Trường học',3:'Bài 3 · 일상생활 Sinh hoạt hằng ngày',4:'Bài 4 · 날짜와 요일 Ngày và thứ',5:'Bài 5 · 하루 일과 Công việc hằng ngày',6:'Bài 6 · 주말 Cuối tuần',7:'Bài 7 · 물건 사기 Mua sắm',8:'Bài 8 · 음식 Ẩm thực',9:'Bài 9 · 집 Nhà cửa',10:'Bài 10 · 가족 Gia đình',11:'Bài 11 · 날씨 Thời tiết',12:'Bài 12 · 전화 Điện thoại',13:'Bài 13 · 생일 Sinh nhật',14:'Bài 14 · 취미 Sở thích',15:'Bài 15 · 교통 Giao thông',0:'My words'};
+const SHORT=Object.fromEntries(LIDS.map(i=>[i,i?'Bài '+i:'My words']));
 const BASE=RAW.trim().split('\n').map(l=>{const [L,ko,rom,en,img]=l.split('|');return {id:'b:'+ko,lesson:+L,ko,rom,en,img,builtin:true}});
 
 /* ---------- storage ---------- */
 const S={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
          set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 let custom=S.get('kv_custom',[]), over=S.get('kv_over',{}), hidden=S.get('kv_hidden',[]), stats=S.get('kv_stats',{});
-let sel=S.get('kv_sel',[1,2,3,4,5,6,7,0]);
+let sel=S.get('kv_sel2',LIDS.slice());
 let opt=Object.assign({tts:true,rom:true,sfx:true},S.get('kv_opt',{}));
 function allWords(){return BASE.filter(w=>!hidden.includes(w.id)).map(w=>over[w.id]?Object.assign({},w,over[w.id]):w).concat(custom)}
 
@@ -401,13 +574,13 @@ try{speechSynthesis.getVoices()}catch(e){}
 
 /* ---------- lesson chips ---------- */
 function renderChips(){
-  const ids=[1,2,3,4,5,6,7,0];const all=ids.every(i=>sel.includes(i));
+  const ids=LIDS;const all=ids.every(i=>sel.includes(i));
   $('#chips').innerHTML=`<button class="chip ${all?'on':''}" data-l="all">All</button>`+ids.map(i=>`<button class="chip ${!all&&sel.includes(i)?'on':''}" data-l="${i}">${SHORT[i]}</button>`).join('');
 }
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const l=b.dataset.l;const ids=[1,2,3,4,5,6,7,0];
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const l=b.dataset.l;const ids=LIDS;
   const all=ids.every(i=>sel.includes(i));
   if(l==='all')sel=ids.slice();else{const n=+l;if(all)sel=[n];else if(sel.includes(n)){sel=sel.filter(x=>x!==n);if(!sel.length)sel=ids.slice()}else sel.push(n)}
-  S.set('kv_sel',sel);renderChips();nextQ();renderList()});
+  S.set('kv_sel2',sel);renderChips();nextQ();renderList();renderGrammar()});
 
 /* ---------- quiz ---------- */
 let cur=null,answered=false,lastId=null,advT=null,sess={n:0,ok:0,streak:0};
@@ -458,7 +631,7 @@ function renderScore(){$('#score').innerHTML=`✓ <strong>${sess.ok}</strong>/${
 /* ---------- word list ---------- */
 function renderList(){
   const q=$('#q').value.trim().toLowerCase();const ws=allWords();let h='';
-  for(const L of [0,1,2,3,4,5,6,7]){
+  for(const L of [0,...LIDS.filter(Boolean)]){
     const g=ws.filter(w=>w.lesson===L&&(!q||w.ko.includes(q)||w.en.toLowerCase().includes(q)||(w.rom||'').toLowerCase().includes(q)));
     if(!g.length)continue;
     h+=`<div class="grp">${esc(LESSONS[L])} · ${g.length}</div>`+g.map(w=>{const s=stats[w.id];
@@ -467,12 +640,38 @@ function renderList(){
   $('#list').innerHTML=h||`<div class="empty">No words found.</div>`;
 }
 $('#q').addEventListener('input',renderList);
+
+/* ---------- grammar ---------- */
+const G=typeof GRAMMAR!=='undefined'?GRAMMAR:[];
+const gHl=s=>esc(s).replace(/\[(.+?)\]/g,'<b>$1</b>').replace(/ \/ /g,'<br>');
+const gPlain=s=>s.replace(/[\[\]]/g,'').replace(/(^|\s\/\s)[가나]:\s*/g,' ').replace(/\s*\([^)]*\)/g,'').trim();
+let gOpenAll=false;
+function renderGrammar(){
+  const q=$('#gq').value.trim().toLowerCase();
+  const ls=sel.filter(Boolean);const show=ls.length?ls:LIDS.filter(Boolean);
+  const hide=!!opt.gHide;$('#gHide').checked=hide;let h='';
+  for(const L of LIDS.filter(Boolean)){if(!show.includes(L))continue;
+    const ps=G.filter(p=>p.lesson===L&&(!q||[p.t,p.m,...p.exp,...p.form,...p.ex.map(e=>e.ko+' '+e.vi)].join(' ').toLowerCase().includes(q)));
+    if(!ps.length)continue;
+    h+=`<div class="grp">${esc(LESSONS[L])} · ${ps.length}</div>`+ps.map(p=>{const gi=G.indexOf(p);
+      return `<details class="gp"${gOpenAll||q?' open':''}><summary><div class="gt">${esc(p.t)}</div><div class="gm">${esc(p.m)} · ${p.ex.length} ví dụ</div></summary><div class="gb">`+
+        p.exp.map(x=>`<div class="gexp">${esc(x)}</div>`).join('')+p.form.map(x=>`<div class="gform">${esc(x)}</div>`).join('')+p.note.map(x=>`<div class="gnote">💡 ${esc(x)}</div>`).join('')+
+        p.ex.map((e,j)=>`<div class="gex" data-g="${gi}" data-e="${j}"><div class="gk">🔊 ${gHl(e.ko)}</div><div class="gv${hide?' hid':''}">${gHl(e.vi)}</div></div>`).join('')+`</div></details>`}).join('');
+  }
+  $('#glist').innerHTML=h||`<div class="empty">Không tìm thấy ngữ pháp phù hợp.</div>`;
+  $('#gOpen').textContent=gOpenAll?'Thu gọn':'Mở hết';
+}
+$('#gq').addEventListener('input',renderGrammar);
+$('#gHide').onchange=e=>{opt.gHide=e.target.checked;S.set('kv_opt',opt);renderGrammar()};
+$('#gOpen').onclick=()=>{gOpenAll=!gOpenAll;renderGrammar()};
+$('#glist').addEventListener('click',e=>{const x=e.target.closest('.gex');if(!x)return;const ex=G[+x.dataset.g].ex[+x.dataset.e];
+  x.querySelector('.gv').classList.remove('hid');const o=opt.tts;opt.tts=true;speak(gPlain(ex.ko));opt.tts=o});
 $('#list').addEventListener('click',e=>{const row=e.target.closest('.row');if(!row)return;const w=allWords().find(x=>x.id===row.dataset.id);if(!w)return;
   if(e.target.closest('[data-ed]'))openSheet(w);else{const o=opt.tts;opt.tts=true;speak(w.ko);opt.tts=o}});
 
 /* ---------- add / edit sheet ---------- */
 let editing=null,fImg='';
-$('#fLes').innerHTML=[0,1,2,3,4,5,6,7].map(i=>`<option value="${i}">${esc(LESSONS[i])}</option>`).join('');
+$('#fLes').innerHTML=[0,...LIDS.filter(Boolean)].map(i=>`<option value="${i}">${esc(LESSONS[i])}</option>`).join('');
 function setPrev(){$('#fPrev').innerHTML=fImg?(isPhoto(fImg)?`<img src="${fImg}" alt="">`:esc(fImg)):'🖼️'}
 function openSheet(w){
   editing=w||null;fImg=w?w.img:'';
@@ -503,7 +702,7 @@ $('#fSave').onclick=()=>{
     const next=editing?custom.map(x=>x.id===w.id?w:x):custom.concat(w);
     if(!S.set('kv_custom',next)){$('#fErr').textContent='Phone storage is full — try a smaller photo.';return}
     custom=next;
-    if(!editing&&!sel.includes(lesson)){sel.push(lesson);S.set('kv_sel',sel);renderChips()}
+    if(!editing&&!sel.includes(lesson)){sel.push(lesson);S.set('kv_sel2',sel);renderChips()}
   }
   closeSheet();renderList();toast(editing?'Saved':'Word added ✓');if(!cur||!answered)nextQ();
 };
@@ -519,7 +718,7 @@ function showView(v){
   document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $('#chips').style.display=v==='remind'?'none':'';$('#fab').style.display=v==='words'?'':'none';
-  if(v==='words')renderList();if(v==='remind')renderRemind();window.scrollTo(0,0);
+  if(v==='words')renderList();if(v==='grammar')renderGrammar();if(v==='remind')renderRemind();window.scrollTo(0,0);
 }
 
 /* ---------- reminders ---------- */
